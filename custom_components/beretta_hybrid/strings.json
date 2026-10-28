@@ -26,10 +26,12 @@
       "init": {
         "title": "Options",
         "data": {
-          "min_interval": "Minimum update interval"
+          "min_interval": "Minimum update interval",
+          "confirm_time": "Confirm time for one-degree changes"
         },
         "data_description": {
-          "min_interval": "Minimum seconds between two updates of fast-changing values (frequency, power, flow, fan, boiler temperatures). Reduces database growth. 0 = every change."
+          "min_interval": "Minimum seconds between two updates of fast-changing values (frequency, power, flow, fan, boiler temperatures). Reduces database growth. 0 = every change.",
+          "confirm_time": "Heat pump temperatures are whole degrees and flicker between two values. A change of 2 °C or more is written at once; a 1 °C change only after the new value has been stable for this many seconds. Reduces database growth. 0 = every change."
         }
       }
     }
@@ -178,7 +180,7 @@
         "name": "Oil return"
       },
       "pdc_aux_heat_source": {
-        "name": "Auxiliary heat source enabled"
+        "name": "Auxiliary heat source active"
       },
       "boiler_flame": {
         "name": "Flame"

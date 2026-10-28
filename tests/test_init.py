@@ -12,7 +12,11 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.beretta_hybrid.const import CONF_MIN_INTERVAL, DOMAIN
+from custom_components.beretta_hybrid.const import (
+    CONF_CONFIRM_TIME,
+    CONF_MIN_INTERVAL,
+    DOMAIN,
+)
 
 
 async def _setup(hass: HomeAssistant, port: int) -> MockConfigEntry:
@@ -130,7 +134,7 @@ async def test_options_flow(hass: HomeAssistant) -> None:
         result = await hass.config_entries.options.async_init(entry.entry_id)
         assert result["type"] is FlowResultType.FORM
         result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_MIN_INTERVAL: 60}
+            result["flow_id"], {CONF_MIN_INTERVAL: 60, CONF_CONFIRM_TIME: 90}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_MIN_INTERVAL: 60}
+    assert entry.options == {CONF_MIN_INTERVAL: 60, CONF_CONFIRM_TIME: 90}

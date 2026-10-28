@@ -64,6 +64,12 @@ sono disabilitate di default.
 che cambiano spesso (frequenza, potenza, portata, ventilatore, temperature caldaia) vengono
 scritti nel database. Gli stati on/off e i valori lenti sono aggiornati subito.
 
+**Tempo di conferma per variazioni di 1 °C** (predefinito 60 s): le temperature della PdC
+(mandata, ritorno, esterna, refrigerante) sono in gradi interi e, quando il valore reale è a
+cavallo di due gradi, oscillano a ogni lettura del T300 (~3,4 s). Una variazione di 2 °C o più
+viene scritta subito; una di 1 °C solo se il nuovo valore resta stabile per il tempo indicato.
+Sullo storico reale riduce le scritture di queste temperature dell'85–90 %. 0 = ogni variazione.
+
 ## Strumenti
 
 `tools/sniffer_beretta.py`: script stand-alone (solo Python) per catturare e analizzare il

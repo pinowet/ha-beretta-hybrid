@@ -11,7 +11,16 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity, EntityDescription
 
-from .const import CONF_MIN_INTERVAL, DEFAULT_MIN_INTERVAL, DOMAIN, MANUFACTURER, signal_update
+from .const import (
+    CONF_CONFIRM_TIME,
+    CONF_MIN_INTERVAL,
+    DEADBAND_STEP,
+    DEFAULT_CONFIRM_TIME,
+    DEFAULT_MIN_INTERVAL,
+    DOMAIN,
+    MANUFACTURER,
+    signal_update,
+)
 from .decoding import DEVICE_BOILER, DEVICE_PDC, DEVICE_SLAVE, DEVICE_T300, Point
 from .hub import BerettaHub
 
@@ -33,7 +42,7 @@ def device_info(entry: ConfigEntry, device: str) -> DeviceInfo:
 
 
 class BerettaEntity(Entity):
-    """Entity fed by the bus listener, with optional rate limiting."""
+    """Entity fed by the bus listener, with optional rate limiting and deadband."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -57,7 +66,14 @@ class BerettaEntity(Entity):
             if point.throttle
             else 0.0
         )
+        self._confirm_time = (
+            float(entry.options.get(CONF_CONFIRM_TIME, DEFAULT_CONFIRM_TIME))
+            if point.deadband
+            else 0.0
+        )
         self._value: Any = None
+        self._pending: Any = None
+        self._pending_since = 0.0
         self._last_write = 0.0
         self._last_available: bool | None = None
 
@@ -77,14 +93,34 @@ class BerettaEntity(Entity):
         """Store the decoded value in the platform-specific attribute."""
         raise NotImplementedError
 
+    def _deadband_hold(self, value: Any, now: float) -> bool:
+        """True if a small change must wait until it has been stable long enough.
+
+        Whole-degree values flicker by one unit between two reads when the real
+        temperature sits on a boundary. A change of at least DEADBAND_STEP is
+        written at once; a smaller one only after the new value has been read
+        unchanged for the confirm time.
+        """
+        if self._confirm_time <= 0 or self._value is None or value is None:
+            return False
+        if abs(value - self._value) >= DEADBAND_STEP:
+            return False
+        if value != self._pending:
+            self._pending = value
+            self._pending_since = now
+        return now - self._pending_since < self._confirm_time
+
     @callback
     def _handle_update(self, force: bool = False) -> None:
         value = self._point.value_fn(self._hub.state)
         now = time.monotonic()
         changed = value != self._value
-        if (
-            changed
-            and not force
+        if not changed:
+            self._pending = None
+        elif not force and self._deadband_hold(value, now):
+            changed = False  # within the deadband, written once confirmed
+        elif (
+            not force
             and self._value is not None
             and value is not None
             and now - self._last_write < self._min_interval
@@ -92,6 +128,7 @@ class BerettaEntity(Entity):
             changed = False  # rate limited, flushed on a later update
         if changed:
             self._value = value
+            self._pending = None
             self._set_value(value)
         available = self.available
         if changed or force or available != self._last_available:

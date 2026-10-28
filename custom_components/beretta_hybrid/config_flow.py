@@ -6,12 +6,24 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import CONF_MIN_INTERVAL, DEFAULT_MIN_INTERVAL, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_CONFIRM_TIME,
+    CONF_MIN_INTERVAL,
+    DEFAULT_CONFIRM_TIME,
+    DEFAULT_MIN_INTERVAL,
+    DEFAULT_PORT,
+    DOMAIN,
+)
 from .hub import async_test_connection
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,28 +73,42 @@ class BerettaHybridConfigFlow(ConfigFlow, domain=DOMAIN):
         return BerettaHybridOptionsFlow()
 
 
+def _seconds(maximum: int) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=0,
+            max=maximum,
+            step=1,
+            unit_of_measurement="s",
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
 class BerettaHybridOptionsFlow(OptionsFlow):
-    """Options: rate limit for high-frequency values."""
+    """Options: rate limit and deadband confirm time."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                data={CONF_MIN_INTERVAL: int(user_input[CONF_MIN_INTERVAL])}
+                data={
+                    CONF_MIN_INTERVAL: int(user_input[CONF_MIN_INTERVAL]),
+                    CONF_CONFIRM_TIME: int(user_input[CONF_CONFIRM_TIME]),
+                }
             )
-        current = self.config_entry.options.get(CONF_MIN_INTERVAL, DEFAULT_MIN_INTERVAL)
+        options = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_MIN_INTERVAL, default=current): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=0,
-                            max=600,
-                            step=1,
-                            unit_of_measurement="s",
-                            mode=selector.NumberSelectorMode.BOX,
-                        )
-                    )
+                    vol.Required(
+                        CONF_MIN_INTERVAL,
+                        default=options.get(CONF_MIN_INTERVAL, DEFAULT_MIN_INTERVAL),
+                    ): _seconds(600),
+                    vol.Required(
+                        CONF_CONFIRM_TIME,
+                        default=options.get(CONF_CONFIRM_TIME, DEFAULT_CONFIRM_TIME),
+                    ): _seconds(600),
                 }
             ),
         )

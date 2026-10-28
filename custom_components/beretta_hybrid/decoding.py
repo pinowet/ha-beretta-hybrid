@@ -128,6 +128,8 @@ class Point:
     value_fn: Callable[[BusState], Any]
     # High-frequency values are rate limited before being written to HA
     throttle: bool = False
+    # Whole-degree values that flicker by one unit: deadband with confirm time
+    deadband: bool = False
 
 
 SENSOR_POINTS: tuple[Point, ...] = (
@@ -137,13 +139,13 @@ SENSOR_POINTS: tuple[Point, ...] = (
     Point("pdc_water_setpoint_zone1", DEVICE_PDC, _setpoint_zone(0)),
     Point("pdc_water_setpoint_zone2", DEVICE_PDC, _setpoint_zone(8)),
     Point("pdc_compressor_frequency", DEVICE_PDC, _h(SLAVE_PDC, 100), throttle=True),
-    Point("pdc_water_return", DEVICE_PDC, _pdc_signed(104)),
-    Point("pdc_water_flow_temp", DEVICE_PDC, _pdc_signed(105)),
-    Point("pdc_outdoor_temp", DEVICE_PDC, _pdc_signed(107)),
-    Point("pdc_discharge_temp", DEVICE_PDC, _pdc_signed(108)),
-    Point("pdc_suction_temp", DEVICE_PDC, _pdc_signed(109)),
-    Point("pdc_exchanger_refrigerant_temp", DEVICE_PDC, _pdc_signed(112)),
-    Point("pdc_condenser_refrigerant_temp", DEVICE_PDC, _pdc_signed(113)),
+    Point("pdc_water_return", DEVICE_PDC, _pdc_signed(104), deadband=True),
+    Point("pdc_water_flow_temp", DEVICE_PDC, _pdc_signed(105), deadband=True),
+    Point("pdc_outdoor_temp", DEVICE_PDC, _pdc_signed(107), deadband=True),
+    Point("pdc_discharge_temp", DEVICE_PDC, _pdc_signed(108), deadband=True),
+    Point("pdc_suction_temp", DEVICE_PDC, _pdc_signed(109), deadband=True),
+    Point("pdc_exchanger_refrigerant_temp", DEVICE_PDC, _pdc_signed(112), deadband=True),
+    Point("pdc_condenser_refrigerant_temp", DEVICE_PDC, _pdc_signed(113), deadband=True),
     Point("pdc_compressor_hours", DEVICE_PDC, _h(SLAVE_PDC, 122)),
     Point("pdc_capacity", DEVICE_PDC, _h(SLAVE_PDC, 123)),
     Point("pdc_error_code", DEVICE_PDC, _h(SLAVE_PDC, 124)),
@@ -168,21 +170,34 @@ SENSOR_POINTS: tuple[Point, ...] = (
     Point("t300_params_update", DEVICE_T300, _params_update),
 )
 
-# Register 128 of the heat pump ("status bit 1" of the Midea M-Thermal map).
-# 0x0400 is always set on this hybrid unit (boiler configured as auxiliary
-# heat source); 0x2000 is defrosting according to the Midea-clone map.
-# TODO: confirm the defrost bit on a real defrost cycle.
-PDC_STATUS_AUX_HEAT_SOURCE = 0x0400
-PDC_STATUS_DEFROST = 0x2000
-PDC_STATUS_ANTIFREEZE = 0x4000
-PDC_STATUS_OIL_RETURN = 0x8000
+# Status registers of the heat pump, Midea M-Thermal map:
+#   128 "status bit 1": bit 1 defrosting, bit 2 anti-freezing, bit 3 oil return,
+#        bit 10 SG signal (always set here), bits 12-15 reserved. Bit 13 pulses for
+#        a single T300 read every 10 minutes even with the unit off: not defrost.
+#   129 "load output": bit 13 RUN (seen with the compressor running), bit 14
+#        auxiliary heat source, bit 15 DEFROST output.
+# TODO: confirm defrost on a real defrost cycle.
+PDC_STATUS_DEFROST = 0x0002
+PDC_STATUS_ANTIFREEZE = 0x0004
+PDC_STATUS_OIL_RETURN = 0x0008
+PDC_LOAD_AUX_HEAT_SOURCE = 0x4000
+PDC_LOAD_DEFROST = 0x8000
+
+
+def _pdc_defrost(st: BusState) -> bool | None:
+    status = st.get(SLAVE_PDC, TABLE_HOLDING, 128)
+    load = st.get(SLAVE_PDC, TABLE_HOLDING, 129)
+    if status is None and load is None:
+        return None
+    return bool((status or 0) & PDC_STATUS_DEFROST) or bool((load or 0) & PDC_LOAD_DEFROST)
+
 
 BINARY_POINTS: tuple[Point, ...] = (
     Point("pdc_power", DEVICE_PDC, lambda st: _ne_zero(st.get(SLAVE_PDC, TABLE_HOLDING, 0))),
     Point("pdc_compressor_running", DEVICE_PDC, _pdc_positive(100)),
     Point("pdc_circulation", DEVICE_PDC, _pdc_positive(138)),
     Point("pdc_error", DEVICE_PDC, _pdc_positive(124)),
-    Point("pdc_defrost", DEVICE_PDC, _bit(SLAVE_PDC, TABLE_HOLDING, 128, PDC_STATUS_DEFROST)),
+    Point("pdc_defrost", DEVICE_PDC, _pdc_defrost),
     Point(
         "pdc_antifreeze", DEVICE_PDC, _bit(SLAVE_PDC, TABLE_HOLDING, 128, PDC_STATUS_ANTIFREEZE)
     ),
@@ -192,7 +207,7 @@ BINARY_POINTS: tuple[Point, ...] = (
     Point(
         "pdc_aux_heat_source",
         DEVICE_PDC,
-        _bit(SLAVE_PDC, TABLE_HOLDING, 128, PDC_STATUS_AUX_HEAT_SOURCE),
+        _bit(SLAVE_PDC, TABLE_HOLDING, 129, PDC_LOAD_AUX_HEAT_SOURCE),
     ),
     Point("boiler_flame", DEVICE_BOILER, _bit(SLAVE_BOILER, TABLE_INPUT, 1014, 0x0008)),
     Point("boiler_dhw_active", DEVICE_BOILER, _bit(SLAVE_BOILER, TABLE_INPUT, 1014, 0x0002)),

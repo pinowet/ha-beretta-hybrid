@@ -85,16 +85,30 @@ def test_pdc_status_bits() -> None:
     from custom_components.beretta_hybrid.protocol import TABLE_HOLDING, BusState
 
     st = BusState()
-    st.registers[(1, TABLE_HOLDING, 128)] = (0x0400, 0.0)
+    # Idle unit: SG bit always set, periodic bit 13 pulse is not a defrost
+    st.registers[(1, TABLE_HOLDING, 128)] = (0x2400, 0.0)
+    st.registers[(1, TABLE_HOLDING, 129)] = (0x0000, 0.0)
     values = decode_all(st)
-    assert values["pdc_aux_heat_source"] is True
     assert values["pdc_defrost"] is False
     assert values["pdc_antifreeze"] is False
     assert values["pdc_oil_return"] is False
+    assert values["pdc_aux_heat_source"] is False
+    assert values["pdc_status_128"] == 0x2400
 
-    st.registers[(1, TABLE_HOLDING, 128)] = (0x2400, 1.0)
+    # Heating with compressor running (capture: 129 = 0x2068)
+    st.registers[(1, TABLE_HOLDING, 129)] = (0x2068, 1.0)
+    assert decode_all(st)["pdc_defrost"] is False
+
+    st.registers[(1, TABLE_HOLDING, 128)] = (0x040E, 2.0)
     values = decode_all(st)
     assert values["pdc_defrost"] is True
-    assert values["pdc_status_128"] == 0x2400
+    assert values["pdc_antifreeze"] is True
+    assert values["pdc_oil_return"] is True
+
+    st.registers[(1, TABLE_HOLDING, 128)] = (0x0400, 3.0)
+    st.registers[(1, TABLE_HOLDING, 129)] = (0xC068, 3.0)
+    values = decode_all(st)
+    assert values["pdc_defrost"] is True
+    assert values["pdc_aux_heat_source"] is True
 
     assert decode_all(BusState())["pdc_defrost"] is None

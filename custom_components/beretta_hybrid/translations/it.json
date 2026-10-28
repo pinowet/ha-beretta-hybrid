@@ -26,10 +26,12 @@
       "init": {
         "title": "Opzioni",
         "data": {
-          "min_interval": "Intervallo minimo di aggiornamento"
+          "min_interval": "Intervallo minimo di aggiornamento",
+          "confirm_time": "Tempo di conferma per variazioni di 1 °C"
         },
         "data_description": {
-          "min_interval": "Secondi minimi tra due aggiornamenti dei valori che cambiano spesso (frequenza, potenza, portata, ventilatore, temperature caldaia). Riduce la crescita del database. 0 = ogni variazione."
+          "min_interval": "Secondi minimi tra due aggiornamenti dei valori che cambiano spesso (frequenza, potenza, portata, ventilatore, temperature caldaia). Riduce la crescita del database. 0 = ogni variazione.",
+          "confirm_time": "Le temperature della PdC sono in gradi interi e oscillano tra due valori. Una variazione di 2 °C o più viene scritta subito; una di 1 °C solo dopo che il nuovo valore è rimasto stabile per questi secondi. Riduce la crescita del database. 0 = ogni variazione."
         }
       }
     }
@@ -178,7 +180,7 @@
         "name": "Ritorno olio"
       },
       "pdc_aux_heat_source": {
-        "name": "Sorgente ausiliaria abilitata"
+        "name": "Sorgente ausiliaria attiva"
       },
       "boiler_flame": {
         "name": "Fiamma"

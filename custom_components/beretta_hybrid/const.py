@@ -5,9 +5,15 @@ from __future__ import annotations
 DOMAIN = "beretta_hybrid"
 
 CONF_MIN_INTERVAL = "min_interval"
+CONF_CONFIRM_TIME = "confirm_time"
 
 DEFAULT_PORT = 4196
 DEFAULT_MIN_INTERVAL = 30  # seconds between writes of high-frequency values
+# Deadband for whole-degree values that flicker by one unit between two reads:
+# a change of at least DEADBAND_STEP is written at once, a smaller one only after
+# the new value has stayed unchanged for the confirm time
+DEFAULT_CONFIRM_TIME = 60  # seconds
+DEADBAND_STEP = 2
 
 # A slave is considered unavailable if no frame involving it is seen for this long
 STALE_AFTER = 30.0
