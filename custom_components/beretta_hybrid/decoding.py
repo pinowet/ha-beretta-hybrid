@@ -115,6 +115,12 @@ def _dhw_setpoint(st: BusState) -> float | None:
     return None if raw is None else round(raw / 10, 1)
 
 
+def _heating_setpoint(st: BusState) -> float | None:
+    """Heating flow setpoint the T300 writes to the boiler; 0 = none."""
+    raw = st.get(SLAVE_BOILER, TABLE_WRITTEN, 2001)
+    return None if raw is None else round(raw / 10, 1)
+
+
 def _params_update(st: BusState) -> float | None:
     return st.block_writes.get((SLAVE_BOILER, TABLE_WRITTEN, 3000))
 
@@ -165,6 +171,7 @@ SENSOR_POINTS: tuple[Point, ...] = (
     Point("boiler_fan_target", DEVICE_BOILER, _boiler_raw(1012), throttle=True),
     Point("boiler_status", DEVICE_BOILER, _boiler_raw(1014)),
     Point("boiler_dhw_setpoint", DEVICE_BOILER, _dhw_setpoint),
+    Point("boiler_heating_setpoint", DEVICE_BOILER, _heating_setpoint),
     # ----------------------------------------------------------------- T300
     Point("t300_command_word", DEVICE_T300, lambda st: st.get(SLAVE_BOILER, TABLE_WRITTEN, 2000)),
     Point("t300_params_update", DEVICE_T300, _params_update),

@@ -82,6 +82,7 @@ async def test_dhw_burner(hass: HomeAssistant, socket_enabled, gateway_factory) 
     )
     assert _state(hass, entry, "binary_sensor", "boiler_dhw_active").state == STATE_ON
     assert _state(hass, entry, "sensor", "boiler_dhw_setpoint").state == "50.0"
+    assert _state(hass, entry, "sensor", "boiler_heating_setpoint").state == "0.0"
     assert _state(hass, entry, "sensor", "boiler_pressure").state == "1.5"
     assert float(_state(hass, entry, "sensor", "boiler_flow_temp").state) > 50
     # Outdoor probe of the boiler is not connected: disabled by default

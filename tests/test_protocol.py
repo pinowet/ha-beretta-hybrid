@@ -43,6 +43,7 @@ def test_dhw_with_burner_on() -> None:
     assert v["t300_heating_request"] is False
     assert v["boiler_fan_speed"] > 2000
     assert v["boiler_dhw_setpoint"] == 50.0
+    assert v["boiler_heating_setpoint"] == 0.0
     assert v["boiler_pressure"] == 1.5
     assert v["boiler_outdoor_temp"] is None  # probe not connected (-40.0)
     assert v["pdc_power"] is False
@@ -71,6 +72,16 @@ def test_heat_pump_heating() -> None:
     assert v["pdc_error"] is False
     assert v["t300_heating_request"] is True
     assert v["boiler_flame"] is False
+
+
+def test_heating_setpoint_to_boiler() -> None:
+    from custom_components.beretta_hybrid.protocol import TABLE_WRITTEN, BusState
+
+    st = BusState()
+    assert decode_all(st)["boiler_heating_setpoint"] is None
+    # Seen on 2026-12-24 with the T300 in unexpected weather compensation
+    st.registers[(100, TABLE_WRITTEN, 2001)] = (594, 0.0)
+    assert decode_all(st)["boiler_heating_setpoint"] == 59.4
 
 
 def test_garbage_is_skipped() -> None:

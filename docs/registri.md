@@ -64,6 +64,7 @@ circolatore dopo ~90 s → compressore dopo ~4 min. Allo spegnimento post-circol
 | Reg | Grandezza | Scala / note |
 |---|---|---|
 | 2000 | Parola di comando | 0x70B2 riposo; bit 2 (0x004) sanitario; bit 10 (0x400) richiesta riscaldamento |
+| 2001 | Setpoint riscaldamento (mandata) | ×0,1 °C, 0 = nessuno. Dedotto il 24/12/2026: 594 (59,4 °C) con il T300 in climatica anomala, 0 nelle catture del 20/10 con la PdC in riscaldamento. **Da confermare** con il display |
 | 2002 | Setpoint sanitario | ×0,1 °C (verificato 50 → 54 → 50) |
 | 2006 | ? | 0x2000 |
 | 2017 | ? | 200 |

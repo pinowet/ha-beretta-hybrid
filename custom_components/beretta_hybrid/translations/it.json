@@ -150,6 +150,9 @@
       "boiler_dhw_setpoint": {
         "name": "Setpoint sanitario"
       },
+      "boiler_heating_setpoint": {
+        "name": "Setpoint riscaldamento"
+      },
       "t300_command_word": {
         "name": "Parola di comando alla caldaia"
       },

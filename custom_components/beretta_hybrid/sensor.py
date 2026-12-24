@@ -125,6 +125,7 @@ _DESCRIPTIONS: dict[str, dict[str, Any]] = {
         "native_unit_of_measurement": UnitOfTemperature.CELSIUS,
         "suggested_display_precision": 0,
     },
+    "boiler_heating_setpoint": {**_TEMP, "suggested_display_precision": 1},
     # ----------------------------------------------------------------- T300
     "t300_command_word": _HIDDEN,
     "t300_params_update": {"device_class": SensorDeviceClass.TIMESTAMP, **_DIAG},

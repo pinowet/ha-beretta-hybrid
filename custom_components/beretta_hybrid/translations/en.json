@@ -150,6 +150,9 @@
       "boiler_dhw_setpoint": {
         "name": "Domestic hot water setpoint"
       },
+      "boiler_heating_setpoint": {
+        "name": "Heating setpoint"
+      },
       "t300_command_word": {
         "name": "Command word to boiler"
       },

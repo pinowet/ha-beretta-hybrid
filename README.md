@@ -50,7 +50,7 @@ setpoint acqua, frequenza compressore, temperature mandata/ritorno/esterna, temp
 refrigerante, portata, potenza termica resa, energia consumata, ore compressore, codice errore.
 
 **Caldaia**: fiamma, sanitario in corso, pressione, temperature mandata/ritorno/sanitario/fumi,
-velocità ventilatore, setpoint sanitario.
+velocità ventilatore, setpoint sanitario, setpoint riscaldamento (0 = nessuno).
 
 **Hi,Comfort T300**: richiesta riscaldamento, richiesta sanitario, stato del bus RS485,
 ultimo aggiornamento parametri.
